@@ -1,8 +1,9 @@
+import { createSearch } from "./search.js";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createService, RequestError } from "./service.js";
 
-export function createAPI({ origin, directory = ".driver-data" } = {}) {
+export function createAPI({ origin, directory = ".driver-data", search = createSearch() } = {}) {
   const attempts = new Map();
   let service;
   const timer = setInterval(() => {
@@ -30,6 +31,10 @@ export function createAPI({ origin, directory = ".driver-data" } = {}) {
         if (raw.length > 256000) return res.writeHead(413).end();
       }
       const data = JSON.parse(raw);
+      if (data?.action === "search") {
+        const tracks = await search(data);
+        return res.end(JSON.stringify(tracks));
+      }
       if (["save","create","join"].includes(data?.action)) {
         const ip = req.socket.remoteAddress;
         let entry = attempts.get(ip);
