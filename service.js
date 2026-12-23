@@ -53,7 +53,7 @@ export function createService(filename, clock = Date.now) {
     const nick = label(data.nick, 24);
     let room;
     if (data.action === "create") {
-      check(["infinite", "nordschleife", "tourist"].includes(data.map));
+      check(["infinite", "nordschleife", "tourist", "nls"].includes(data.map));
       room = { code: randomBytes(6).toString("hex").toUpperCase(), map: data.map,
         title: label(data.title), public: data.public === true, members: new Map(),
         seed: randomBytes(4).readUInt32BE(), sequence: 0 };
@@ -80,6 +80,7 @@ export function createService(filename, clock = Date.now) {
     const m = data.motion;
     if (m !== undefined) check(Array.isArray(m) && m.length === 3 &&
       m.every((n, i) => Number.isFinite(n) && Math.abs(n) <= (i === 2 ? 12 : 150)));
+    driver.braking = data.braking === true;
     driver.motion = m;
     driver.pose = p;
     driver.last = clock();
@@ -90,7 +91,7 @@ export function createService(filename, clock = Date.now) {
       const q = other.pose;
       const d = (p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2;
       if (d > 400**2 || (nearby.length === 12 && nearby[11].d <= d)) continue;
-      const entry = { number: other.number, nick: other.nick, pose: q, d, motion: other.motion,
+      const entry = { number: other.number, nick: other.nick, pose: q, d, motion: other.motion, braking: other.braking,
         age: Math.max(0, driver.last - other.last), stamp: other.last };
       let i = nearby.length;
       while (i && nearby[i-1].d > d) i--;
